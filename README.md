@@ -1,13 +1,13 @@
 # PhanthyWork · Agent2API 插件
 
-把 `code.phanthy.com` 接进 [Agent2API](https://github.com/aimod-cc/Agent2API)。Rust → `wasm32-unknown-unknown`，单文件约 672 KB，纯 HTTP，不需要本机回环或 sidecar 进程。
+把 `code.phanthy.com` 接进 [Agent2API](https://github.com/aimod-cc/Agent2API)。Rust → `wasm32-unknown-unknown`，单文件约 643 KB，纯 HTTP，不需要本机回环或 sidecar 进程。
 
-当前版本：**0.1.12**（`pack.json` / `Cargo.toml` 同步）。
+当前版本：**0.1.13**（`pack.json` / `Cargo.toml` 同步）。
 
 ## 安装
 
-1. 导入 `agent2api-wasm-phanthy-0.1.12-wasm32-unknown-unknown.zip`（Releases 发布后为同名资产），在 Agent2API「插件」里导入；
-2. 或本地构建后导入 `dist/agent2api-wasm-phanthy-0.1.12-wasm32-unknown-unknown.zip`。
+1. 导入 `agent2api-wasm-phanthy-0.1.13-wasm32-unknown-unknown.zip`（Releases 发布后为同名资产），在 Agent2API「插件」里导入；
+2. 或本地构建后导入 `dist/agent2api-wasm-phanthy-0.1.13-wasm32-unknown-unknown.zip`。
 
 包内结构：`pack.json`、`wasm.json`、`phanthy.wasm`、`assets/logo.png`、`README.md`、`LICENSE`。
 
@@ -19,14 +19,14 @@
 https://gitee.com/agentmax/agent2api-plugin-source/raw/master/catalog.json
 ```
 
-该源已收录本插件（`agent2api-wasm-phanthy`，附 size 与 sha256；源内版本可能略滞后于最新 Release）。不订阅源也可以直接用 `1720609125/phanthywork-agent2api`（GitHub）或 `agentmax/phanthywork-agent2api`（Gitee）走「从仓库安装插件」。
+该源已收录本插件（`agent2api-wasm-phanthy`，附 size 与 sha256；源内版本可能略滞后于最新 Release）。不订阅源也可以直接用 `agnetmax/phanthywork-agent2api`（GitHub 镜像）或 `agentmax/phanthywork-agent2api`（Gitee）走「从仓库安装插件」。
 
 ## 功能
 
 | 能力 | 说明 |
 |---|---|
 | 网页登录 | 官方授权页 + PKCE（S256），把**地址栏整条回跳网址**粘回来即可；不声明 `login.managed` / `login.loopback`，云端网关、远程面板同样可用；表单可选客户端画像（默认 `macos-arm64`） |
-| 手机号验证码登录 | 声明 `login.sms.v1`，输入 +86 手机号 → 打开官方登录页完成腾讯滑块并获取短信验证码 → 回插件再点“获取验证码”后输入 6 位验证码，插件自动调用官网手机号登录并走 OAuth + PKCE 换票入账；默认 `macos-arm64` 画像，无需手工粘贴回调网址 |
+| 手机号验证码登录 | 声明 `login.webview-capture.v1`，在桌面应用内置窗口打开 Phanthy 官方登录页（不跳系统浏览器）：窗口内输入手机号、完成官网弹出的腾讯滑块、提交短信验证码，宿主自动抓取 `phanthy_session` Cookie 后由插件走 OAuth + PKCE 换票入账；表单含「客户端画像（协议）」下拉（默认 `macos-arm64`） |
 | 手动凭据 | 粘贴 `refresh_token` 或整个 `credentials.json` 内容；同样可选客户端画像 |
 | 对话 | 纯 PhanthyWork 2.56.2 桌面端 + 新版内核 `phanthy-codeo 0.2.22`：`POST /v1/messages`，AI SDK Anthropic 请求头/请求体 + `desktop-inference-v2` 证明；所有宿主的 `system` 统一替换为官方 `phanthy-codeo` 模板（动态模型/环境/日期，单 block + ephemeral 缓存）；401 刷新一次；同一会话复用 `x-phanthy-session` / `x-claude-code-session-id`（`ses_` + 26 base62，24h TTL），新会话换新；会话绑定账号/设备/画像 |
 | 伴随上报 | 对话前预检 `task_quality`（空 events 心跳，HTTP 2xx + `schemaVersion:1` + `acknowledged` 才放行）；对话结束后 best-effort 上报：`/api/oauth/usage/requests`（真实响应头 `request-id`）、`/api/phanthy_code/task_quality`（`submitted` / `request_observed`（真实 requestId 与模型）/ `execution_completed`）、`/api/phanthy_code/response_feedback` |
@@ -54,7 +54,7 @@ https://gitee.com/agentmax/agent2api-plugin-source/raw/master/catalog.json
 | `macos-x64` | `darwin` / `x64` | `25.7.0` | macOS 26 Tahoe Intel（macOS 27 不支持 Intel） |
 | `windows-x64` | `win32` / `x64` | `10.0.26300` | Windows 11 26H2 x64 |
 
-- **新账号**：在网页登录或手动凭据表单的「客户端画像（协议）」下拉选择；不选默认 `macos-arm64`。手机号验证码登录按默认 `macos-arm64` 建档（宿主短信登录表单不支持额外画像字段）。
+- **新账号**：网页登录、手机号验证码登录或手动凭据表单的「客户端画像（协议）」下拉选择；不选默认 `macos-arm64`。手机号登录也会把所选画像写入新账号档案。
 - **旧账号迁移**：已有设备档案保留原 `platform` / `arch` / `osRelease` / `hostname` / IP / MAC 等字段，只按现有平台自动补写 `clientProfile`（`darwin-arm64` → `macos-arm64`、`darwin-x64` → `macos-x64`、其他 → `windows-x64`），不会自动换 OS。
 - **已有账号切换**：调用 `admin.action` 的 `profile.switch`（兼容 `clientProfile.switch` / `account.profile.switch`），`payload` 传 `{"clientProfile":"windows-x64"}` 或画像字符串；`profile.list` 返回默认值与三套画像。切换会保留同一 `installationId`、三把设备密钥与 `observationInstallationId`，清空旧推理票，再用同一设备重新注册并换票；任一步失败不写入新快照，原画像与旧票保持不变。切换后同一对话会换发新的 `ses_`。
 - **伪造网络信息**：每套画像在首次建档时生成并持久化 `hostname` / `username` / 同网段 IPv4 / `255.255.255.0` / 本地管理单播 MAC / 默认网关；macOS 使用 `en0`、`lo0`、`MacBook-Pro-XXXXXX.local`、`user`，`routes` 按 `route -n get default` 过滤为 `gateway: x.x.x.1`；Windows 使用 `Ethernet` 与 `route print` 路由行，切换画像后重新生成一套对应平台的伪造值。
@@ -83,7 +83,7 @@ https://gitee.com/agentmax/agent2api-plugin-source/raw/master/catalog.json
 ## 登录方式
 
 1. **网页登录**：打开官方授权页，把完整回跳网址粘回来（不能只贴 `code#state`），可按需选择客户端画像。
-2. **手机号验证码登录**：输入 11 位中国大陆手机号，点「获取验证码」→ 点「打开人机验证」进入官方登录页，完成腾讯滑块并获取短信验证码 → 回到插件再点一次「获取验证码」→ 输入 6 位验证码提交，插件自动完成官网手机号登录、OAuth 授权与换票入账。官网发送验证码强制要求腾讯滑块，Agent2API 宿主 `login.sms.v1` 只内置 Geetest / Alicom4 / Aliyun，因此这里通过 `external` 挑战引导到官方页面完成人机验证；插件不会绕过验证码，也不会自行发短信。
+2. **手机号验证码登录（内置窗口）**：选择客户端画像后点登录，在桌面应用内置窗口中打开 Phanthy 官方登录页 `https://code.phanthy.com/login`（不跳系统浏览器）；在窗口内输入手机号，点击「发送验证码」时官网直接弹出腾讯滑块，完成滑动并输入短信验证码登录；宿主抓到 `phanthy_session` Cookie 后自动走 OAuth 授权码 + PKCE 换票并添加账号。Agent2API 宿主 `login.sms.v1` 只内置 Geetest / Alicom4 / Aliyun 滑块，而 Phanthy 官网强制腾讯 TCaptcha，插件无法在 SMS 表单中直接渲染腾讯滑块，因此采用宿主官方插件同款的内置窗口抓登录方案；插件不会绕过任何验证码，也不会自行发短信。
 3. **手动填写凭据**：粘贴 `refresh_token` 或整个 `credentials.json`，可按需选择客户端画像。
 
 登录入口只保留这三种，不再提供「导入凭据文件」方式。
@@ -111,8 +111,8 @@ https://code.phanthy.com/oauth/code/success?code=...&state=login_...
 ```powershell
 cargo build --target wasm32-unknown-unknown --release
 pwsh -File build.ps1 -Package
-# dist/agent2api-wasm-phanthy-0.1.12.zip
-# dist/agent2api-wasm-phanthy-0.1.12-wasm32-unknown-unknown.zip（社区收录命名）
+# dist/agent2api-wasm-phanthy-0.1.13.zip
+# dist/agent2api-wasm-phanthy-0.1.13-wasm32-unknown-unknown.zip（社区收录命名）
 # dist/...zip.sha256
 ```
 
@@ -122,7 +122,7 @@ pwsh -File build.ps1 -Package
 
 ```powershell
 node tests/host.mjs target/wasm32-unknown-unknown/release/agent2api_wasm_phanthy.wasm
-node tests/sms.mjs  target/wasm32-unknown-unknown/release/agent2api_wasm_phanthy.wasm
+node tests/webview.mjs target/wasm32-unknown-unknown/release/agent2api_wasm_phanthy.wasm
 node tests/e2e.mjs  target/wasm32-unknown-unknown/release/agent2api_wasm_phanthy.wasm
 ```
 
@@ -134,6 +134,7 @@ node tests/e2e.mjs  target/wasm32-unknown-unknown/release/agent2api_wasm_phanthy
 - `desktop-device-v1` 七段：accountScope、installationId、identity 公钥、推理公钥、时间戳、nonce；
 - 新版内核对话画像与 `desktop-inference-v2` 十二段证明：校验 `/v1/messages` 无 query、UA `phanthy-codeo/0.2.22`、`x-phanthy-*` 新版内核头与 `x-phanthy-cli-device` JSON（按 `win32-x64` / `darwin-arm64` / `darwin-x64` 校验主机名、网络接口与路由格式）、`ses_` 会话、独立 `x-phanthy-request` UUID、无旧 Claude Code 头、请求体 `max_tokens`/thinking/cache_control 形态；
 - 三画像默认值、登录画像选择、旧账号按平台迁移且保留原字段、已有账号同 `installationId` 重新注册切换、换票、`ses_` 换发、注册失败回滚与全程 mock 校验；
+- `tests/webview.mjs` 独立覆盖三种登录方式顺序、手机号登录画像默认值与选择、内置窗口启动、`external` 模式拒绝、未知画像拒绝、来源校验、缺少会话 Cookie、抓取 Cookie 后 OAuth/PKCE 自动换票入账、回调不可重放与取消清理；
 - 伴随上报一致性：`usage/requests` 的 requestId、`task_quality` 的 requestId/模型/会话/id 字段及 `response_feedback` 查询参数，必须与 mock 记录的真实对话一一对应。
 
 canonical 拼错、body 二次序列化、请求画像串味或伴随事件对不上都会让 mock 直接失败。

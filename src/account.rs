@@ -60,24 +60,18 @@ pub fn methods(locale: &str) -> Value {
             "适合云端或远程网关：不依赖宿主浏览器通道。",
         ),
     };
-    let (sms_label, sms_phone_label, sms_phone_placeholder, sms_country_label) = match locale {
+    let (phone_label, phone_hint) = match locale {
         "en" => (
             "Sign in with phone",
-            "Phone number",
-            "11-digit mainland China phone number",
-            "+86 Mainland China",
+            "Opens the official Phanthy login page in the desktop app built-in window (not your external browser). Enter your phone number, complete the Tencent slider captcha and SMS code there to add the account automatically.",
         ),
         "zh-Hant" => (
             "手機驗證碼登入",
-            "手機號",
-            "11 位手機號",
-            "+86 中國大陸",
+            "點擊後會在桌面應用內建視窗開啟 Phanthy 官方登入頁（不跳系統瀏覽器），在視窗內完成手機號、騰訊滑塊與簡訊驗證碼後自動新增帳號。",
         ),
         _ => (
             "手机号验证码登录",
-            "手机号",
-            "11 位手机号",
-            "+86 中国大陆",
+            "点击后在桌面应用内置窗口打开 Phanthy 官方登录页（不跳系统浏览器），在窗口内输入手机号，弹出腾讯滑块完成滑动，再输入短信验证码即可自动添加账号。",
         ),
     };
     json!({ "methods": [
@@ -93,28 +87,23 @@ pub fn methods(locale: &str) -> Value {
             "instructions": login_hint
         },
         {
-            "methodIndex": 1, "type": "api", "label": token_label,
+            "methodIndex": 1, "type": "oauth", "label": phone_label,
+            "prompts": [
+                { "key": "name", "type": "text", "label": "备注名", "optional": true },
+                crate::profile::select_prompt(locale)
+            ],
+            "browserMode": "plugin", "embeddedOnly": true, "desktopOnly": true,
+            "manualCallback": false, "callbackInput": "url", "validatesCallback": true,
+            "captureCallback": false,
+            "instructions": phone_hint
+        },
+        {
+            "methodIndex": 2, "type": "api", "label": token_label,
             "prompts": [
                 { "key": "refreshToken", "type": "text", "label": token_placeholder, "optional": false },
                 crate::profile::select_prompt(locale)
             ],
             "instructions": token_hint
-        },
-        {
-            "methodIndex": 2, "type": "sms", "label": sms_label,
-            "prompts": [],
-            "browserMode": "none",
-            "sms": {
-                "phoneLabel": sms_phone_label,
-                "phonePlaceholder": sms_phone_placeholder,
-                "countryCodes": [{ "value": "86", "label": sms_country_label }],
-                "phoneMinLength": 11,
-                "phoneMaxLength": 11,
-                "codeMinLength": 6,
-                "codeMaxLength": 6,
-                "resendAfterSeconds": 60,
-                "expiresAfterSeconds": 300
-            }
         }
     ]})
 }

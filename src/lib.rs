@@ -19,9 +19,9 @@ mod login;
 mod official;
 mod profile;
 mod sanitize;
-mod sms;
 mod usage;
 mod util;
+mod webview;
 
 use agent2api_wasm_sdk::{self as sdk, json, Result, Value};
 
@@ -45,13 +45,14 @@ fn metadata() -> Value {
             "button": "Phanthy 网页登录",
             "hint": "打开 code.phanthy.com 授权页，完成后把页面上的登录代码（或整条地址）粘贴回来。无需本机回调，云端网关同样可用。"
         }, {
+            "kind": "sms",
+            "label": "手机号验证码登录（内置窗口）",
+            "hint": "桌面端在应用内置窗口打开官方登录页，完成手机号、腾讯滑块与短信验证码后自动添加账号；不跳系统浏览器。"
+        }, {
             "kind": "token",
             "label": "粘贴 refresh_token / credentials.json",
             "placeholder": "refresh_token，或整个 credentials.json 内容",
             "extra_fields": []
-        }, {
-            "kind": "sms",
-            "hint": "手机号 + 短信验证码登录：需先在打开的官方登录页完成腾讯滑块并获取验证码，再回插件输入验证码自动完成登录。"
         }],
         "account_features": { "identifier": ["id"], "long_lived": true, "usage": true, "credit_detail": true, "credit_expiry": true },
         "checkin": {
@@ -76,8 +77,6 @@ fn handle(method: &str, params: Value) -> Result<Value> {
         "admin.action" if params["action"] == "auth.methods" => Ok(account::methods(
             params["payload"]["locale"].as_str().unwrap_or("zh-CN"),
         )),
-        "admin.action" if params["action"] == "login.sms.send" => sms::send(&params),
-        "admin.action" if params["action"] == "login.sms.verify" => sms::verify(&params),
         "admin.action" if params["action"] == "quota.sources" => Ok(json!([])),
         "admin.action"
             if params["action"] == "profile.list" || params["action"] == "clientProfile.list" =>

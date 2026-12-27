@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.13
+
+- 手机号验证码登录改用 Agent2API `login.webview-capture.v1` 内置窗口方案：在桌面应用内嵌窗口中打开 Phanthy 官方登录页 `https://code.phanthy.com/login`，不跳系统浏览器；用户在窗口内输入手机号、完成官网弹出的腾讯滑块、提交短信验证码，宿主按声明抓取 `phanthy_session` Cookie 后，插件用该会话走 OAuth 授权码 + PKCE（S256）换票并自动添加账号（`src/webview.rs` 新增，移除旧 `src/sms.rs` 与 `login.sms.send/verify` 路由）。
+- `wasm.json` 移除 `login.sms.v1`，新增 `login.webview-capture.v1` 与 `webview_capture` 规则（目标来源 `https://code.phanthy.com`，允许导航 `phanthy.com` / `captcha.qcloud.com`，仅抓取同站 `phanthy_session` Cookie，`stable_ms: 1500`，允许 HTTPS 弹窗）。
+- 登录方式顺序调整为：① 网页登录（OAuth 粘贴回调）② 手机号验证码登录（内置窗口）③ 粘贴 refresh_token / credentials.json；三种方式表单均带「客户端画像（协议）」下拉（默认 `macos-arm64`），手机号登录按所选画像建档。
+- 说明：Agent2API 宿主 `login.sms.v1` 只内置 Geetest / Alicom4 / Aliyun 滑块，Phanthy 官网强制腾讯 TCaptcha，插件无法在 SMS 表单内直接渲染腾讯滑块；本版采用宿主官方插件同款内置窗口抓登录，窗口内直接弹出官网真实腾讯滑块。插件仍不绕过任何验证码，也不自行发短信。
+- 新增 `tests/webview-mock.mjs` / `tests/webview.mjs` 覆盖方式顺序、画像默认与选择、内置窗口启动、外部模式拒绝、未知画像拒绝、来源校验、缺失会话 Cookie、自动换票入账、回调不可重放与取消清理；`tests/host.mjs` / `tests/e2e.mjs` 同步更新，全部通过。
+
 ## 0.1.12
 
 - 新增 `login.sms.v1` 手机号验证码登录方式（`methodIndex: 2`，仅 +86 中国大陆 11 位手机号、6 位验证码，默认 `macos-arm64` 画像），`metadata.login_methods` 与 `auth.methods` 同步声明。
