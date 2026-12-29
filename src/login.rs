@@ -66,7 +66,7 @@ pub fn flow_of(params: &Value) -> String {
 
 pub fn start(params: &Value) -> Result<Value> {
     match params["payload"]["methodIndex"].as_u64() {
-        Some(1) => return crate::webview::start(params),
+        Some(1) => return crate::sms::start(params),
         Some(0) | None => {}
         Some(_) => return Err(Error::http(400, "Phanthy 网页登录方式索引不正确")),
     }
@@ -136,12 +136,14 @@ pub fn start(params: &Value) -> Result<Value> {
 }
 
 pub fn poll(params: &Value) -> Result<Value> {
-    let _ = params;
+    if crate::sms::is_flow(params) {
+        return crate::sms::poll(params);
+    }
     Ok(sdk::login::pending(None))
 }
 
 pub fn cancel() -> Result<Value> {
-    crate::webview::cancel();
+    crate::sms::cancel();
     let snapshot = snapshot()?;
     if !snapshot.value.is_null() {
         let _ = sdk::state::compare_exchange(
@@ -158,9 +160,6 @@ pub fn cancel() -> Result<Value> {
 
 /// 登录回调与账号表单共用的入口。
 pub fn callback(params: &Value) -> Result<Value> {
-    if crate::webview::is_callback(params) {
-        return crate::webview::callback(params);
-    }
     let raw = pick_str(params, &["code", "url", "input", "callback", "value"]);
     let raw = if raw.is_empty() {
         pick_str(&params["payload"]["inputs"], &["code", "url", "credentialText"])
@@ -185,6 +184,9 @@ pub fn callback(params: &Value) -> Result<Value> {
 }
 
 pub fn submit(params: &Value) -> Result<Value> {
+    if crate::sms::is_flow(params) || params["interaction"].is_string() {
+        return crate::sms::submit(params);
+    }
     callback(params)
 }
 

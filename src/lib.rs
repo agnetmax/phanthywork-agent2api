@@ -19,9 +19,9 @@ mod login;
 mod official;
 mod profile;
 mod sanitize;
+mod sms;
 mod usage;
 mod util;
-mod webview;
 
 use agent2api_wasm_sdk::{self as sdk, json, Result, Value};
 
@@ -46,8 +46,8 @@ fn metadata() -> Value {
             "hint": "打开 code.phanthy.com 授权页，完成后把页面上的登录代码（或整条地址）粘贴回来。无需本机回调，云端网关同样可用。"
         }, {
             "kind": "sms",
-            "label": "手机号验证码登录（内置窗口）",
-            "hint": "桌面端在应用内置窗口打开官方登录页，完成手机号、腾讯滑块与短信验证码后自动添加账号；不跳系统浏览器。"
+            "label": "手机号验证码登录",
+            "hint": "在应用内填写手机号并完成腾讯滑块验证，插件调用官网发送短信验证码；输入短信验证码后自动添加账号，并支持选择客户端画像。"
         }, {
             "kind": "token",
             "label": "粘贴 refresh_token / credentials.json",

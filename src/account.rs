@@ -63,15 +63,15 @@ pub fn methods(locale: &str) -> Value {
     let (phone_label, phone_hint) = match locale {
         "en" => (
             "Sign in with phone",
-            "Opens the official Phanthy login page in the desktop app built-in window (not your external browser). Enter your phone number, complete the Tencent slider captcha and SMS code there to add the account automatically.",
+            "Enter your +86 phone number and complete the Tencent slider captcha in the in-app form; the plugin requests an SMS code from the official site, then signs in automatically after you enter the 6-digit code.",
         ),
         "zh-Hant" => (
             "手機驗證碼登入",
-            "點擊後會在桌面應用內建視窗開啟 Phanthy 官方登入頁（不跳系統瀏覽器），在視窗內完成手機號、騰訊滑塊與簡訊驗證碼後自動新增帳號。",
+            "在應用內表單填寫 +86 手機號並完成騰訊滑塊驗證，插件會呼叫官網發送簡訊驗證碼；輸入 6 位驗證碼後自動完成登入並新增帳號。",
         ),
         _ => (
             "手机号验证码登录",
-            "点击后在桌面应用内置窗口打开 Phanthy 官方登录页（不跳系统浏览器），在窗口内输入手机号，弹出腾讯滑块完成滑动，再输入短信验证码即可自动添加账号。",
+            "在应用内表单填写 +86 手机号并完成腾讯滑块验证，插件调用官网发送短信验证码；输入收到的 6 位验证码后自动完成登录并添加账号。",
         ),
     };
     json!({ "methods": [
@@ -92,9 +92,7 @@ pub fn methods(locale: &str) -> Value {
                 { "key": "name", "type": "text", "label": "备注名", "optional": true },
                 crate::profile::select_prompt(locale)
             ],
-            "browserMode": "plugin", "embeddedOnly": true, "desktopOnly": true,
-            "manualCallback": false, "callbackInput": "url", "validatesCallback": true,
-            "captureCallback": false,
+            "browserMode": "none", "manualCallback": false,
             "instructions": phone_hint
         },
         {

@@ -10,7 +10,7 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "agent2api-wasm-phanthy"
-version = "0.1.13"
+version = "0.1.14"
 dependencies = [
  "agent2api-wasm-sdk",
  "base64",
@@ -24,7 +24,7 @@ dependencies = [
 [[package]]
 name = "agent2api-wasm-sdk"
 version = "0.1.0"
-source = "git+https://github.com/ProvidersPlugin/Agent2Providers.git?rev=06f39dd8b81ffddc7bb4892c68c6e7eda00cdd4e#06f39dd8b81ffddc7bb4892c68c6e7eda00cdd4e"
+source = "git+https://github.com/ProvidersPlugin/Agent2Providers.git?rev=59110c1ad52214e8a9d0a8ada34faafa5b34731f#59110c1ad52214e8a9d0a8ada34faafa5b34731f"
 dependencies = [
  "base64",
  "serde",

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.14
+
+- 手机号验证码登录升级为应用内交互表单：声明 `login.interaction.v1` + `login.captcha.tcaptcha.v1`，在 Agent2API **3.7.8+** 中直接渲染腾讯 TCaptcha 滑块（appId `199564173`，region `cn`），不再依赖 `login.webview-capture.v1` 内置窗口；`wasm.json` 移除 `login.webview-capture.v1` 与 `webview_capture` 规则，`pack.json` 标注 `min_app_version: "3.7.8"`；`src/webview.rs` 替换为 `src/sms.rs`。
+- 登录方式顺序保持 ① 网页登录（OAuth 粘贴回调）② 手机号验证码登录（应用内交互）③ 粘贴 refresh_token / credentials.json；三种方式表单均带「客户端画像（协议）」下拉（默认 `macos-arm64`），手机号登录按所选画像建档。
+- 手机号登录两步交互：
+  1. 第一步填写 +86 大陆 11 位手机号并完成腾讯滑块；`login.submit` 先动态抓取官网登录页 SSR 表单与脚本，定位 `sendPhoneLoginCodeAction` 动作 ID，按 Next.js Server Action 协议（`Next-Action` + multipart `_1_*` / `0=["$undefined","$K1"]`）携带 `captchaTicket`/`captchaRandstr` 请求官网发送短信验证码；
+  2. 发码成功后切到第二步输入 6 位短信验证码，调用 `phoneLoginAction` 完成官网登录，并复用并持久化流程内官网 Cookie（含 `phanthy_vid` 与发码写入的会话 Cookie）走 OAuth 授权码 + PKCE（S256）换票入账。
+- 手机号登录不再自行生成 `phanthy_sms_*` 流程号，严格复用主程序 `login.start` 传入的流程标识（`flow`）并在 `login.start` 返回同一个值；修复宿主校验报「交互式登录必须使用主程序分配的流程标识」、导致无法发起手机号登录的问题。流程结束/取消后仍能通过流程标记识别旧流程并返回 `failed`。
+- 官网滑块失败/验证码错误原样返回错误信息：滑块失败停留在手机号步骤并重置滑块；验证码错误停留在验证码步骤允许重试，最多 5 次；流程 10 分钟过期；步骤 ID 防重放，完成后/取消后立即清理状态。
+- SDK 升级并固定提交 `59110c1ad52214e8a9d0a8ada34faafa5b34731f`（新增 `Captcha::tcaptcha`、`Interaction`、`login.interaction.v1` / `login.captcha.tcaptcha.v1`）。
+- 新增 `tests/sms-mock.mjs` / `tests/sms.mjs` 覆盖方式顺序、画像默认与选择、TCaptcha 声明、滑块失败重试、发码成功切换步骤、验证码错误恢复、正确验证码自动换票入账、不可重放、取消清理与未知画像拒绝；移除旧 `tests/webview.mjs` / `tests/webview-mock.mjs`；`tests/host.mjs` / `tests/e2e.mjs` 同步更新，全部通过。另对真实官网做冒烟验证：`login.start` 可解析当前页面与脚本，使用无效滑块票据提交时收到官网原始错误「安全验证失败，请重试。」，未发送任何短信。
+
 ## 0.1.13
 
 - 手机号验证码登录改用 Agent2API `login.webview-capture.v1` 内置窗口方案：在桌面应用内嵌窗口中打开 Phanthy 官方登录页 `https://code.phanthy.com/login`，不跳系统浏览器；用户在窗口内输入手机号、完成官网弹出的腾讯滑块、提交短信验证码，宿主按声明抓取 `phanthy_session` Cookie 后，插件用该会话走 OAuth 授权码 + PKCE（S256）换票并自动添加账号（`src/webview.rs` 新增，移除旧 `src/sms.rs` 与 `login.sms.send/verify` 路由）。
